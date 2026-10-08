@@ -1,0 +1,63 @@
+# NOAA OI SST V2 High Resolution (0.25 deg, daily) — project configuration
+# Source: https://psl.noaa.gov/data/gridded/data.noaa.oisst.v2.highres.html
+
+source:
+  base_url: https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres
+  # Yearly daily products (files named <product>.<year>.nc), each merged into one
+  # multi-year file at the end:
+  #   sst.day.mean   daily mean SST (degC)
+  #   sst.day.anom   daily SST anomaly vs. 1991-2020 climatology (degC)
+  #   sst.day.err    estimated SST error standard deviation (degC)
+  #   icec.day.mean  daily sea-ice concentration (fraction 0-1)
+  products: [sst.day.mean, sst.day.anom, sst.day.err, icec.day.mean]
+  # Years are inclusive. Record starts 1981-09-01; the current year is updated daily.
+  start_year: 1982
+  end_year: 2026
+
+  # Single files (named <name>.nc) that are subset once, not per year.
+  static_files:
+    - lsmask.oisst                      # land/sea mask (4 MB)
+    - sst.day.mean.ltm.1991-2020        # daily SST climatology
+    - icec.day.mean.ltm.1991-2020       # daily sea-ice climatology
+    - sst.mon.ltm.1991-2020             # monthly SST climatology
+    - icec.mon.ltm.1991-2020            # monthly sea-ice climatology
+    # Monthly/weekly means for the full record. These can be derived from the
+    # daily data; uncomment to fetch them directly (sst.mon.mean is ~2.1 GB).
+    # - sst.mon.mean
+    # - icec.mon.mean
+    # - sst.week.mean
+    # - icec.week.mean
+    # Older climatology baselines:
+    # - sst.day.mean.ltm.1982-2010
+    # - sst.day.mean.ltm.1971-2000
+
+region:
+  # Short name, used in output file names.
+  name: arctic
+  # Everything from 60N to the pole (grid's northernmost row is 89.875N).
+  lat_min: 60.0
+  lat_max: 90.0
+  # Longitudes in -180..180 or 0..360. A span of 360 degrees means all longitudes.
+  # If lon_min > lon_max the box crosses the antimeridian (e.g. 170 to -170).
+  lon_min: -180.0
+  lon_max: 180.0
+  # Optional date window inside the selected years (YYYY-MM-DD) or null.
+  time_start: null
+  time_end: null
+  # Output longitudes in -180..180 (otherwise native 0..360).
+  lon_180: true
+
+paths:
+  raw: data/raw              # full global files (temporary when delete_raw_after_subset)
+  subset: data/subset        # per-year regional subsets
+  processed: data/processed  # merged multi-year file per product
+
+download:
+  workers: 3                 # parallel downloads; be polite to NOAA's server
+  retries: 5
+  # Delete each global file once its subset is written (saves ~450 MB/year/product).
+  delete_raw_after_subset: true
+  # Also write one merged multi-year file per product. This duplicates the
+  # per-year subsets (~8 GB more for the Arctic); oisst.open_product() reads the
+  # per-year files as a single dataset without it. `python -m oisst merge` still works.
+  merge_after_run: false

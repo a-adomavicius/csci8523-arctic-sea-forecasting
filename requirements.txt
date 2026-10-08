@@ -1,0 +1,12 @@
+xarray
+netCDF4
+h5netcdf
+dask
+numpy
+pandas
+requests
+tqdm
+pyyaml
+matplotlib
+tabulate
+ipykernel
