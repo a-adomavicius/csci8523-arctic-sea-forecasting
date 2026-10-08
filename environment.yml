@@ -1,0 +1,18 @@
+# conda env create -f environment.yml && conda activate sst
+name: sst
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - xarray
+  - netcdf4
+  - h5netcdf
+  - dask
+  - numpy
+  - pandas
+  - requests
+  - tqdm
+  - pyyaml
+  - matplotlib
+  - tabulate
+  - ipykernel

@@ -3,25 +3,56 @@
 Download and regionally subset the NOAA OISST v2.1 daily 0.25° dataset
 ([PSL page](https://psl.noaa.gov/data/gridded/data.noaa.oisst.v2.highres.html)).
 
-## Setup
+## Setup (Linux, conda)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```bash
+git clone <repo-url> SST_project
+cd SST_project
+conda env create -f environment.yml      # creates the "sst" env from conda-forge
+conda activate sst
 ```
+
+All commands below assume the `sst` env is active and are run from the repository root.
+To update the env after `environment.yml` changes: `conda env update -f environment.yml --prune`.
+
+`data/` is not tracked by git, so a fresh clone has no data. Run the pipeline (below) first.
+
+<details>
+<summary>Without conda (venv + pip)</summary>
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+On Windows: `python -m venv .venv` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`,
+and use `.\.venv\Scripts\python.exe` in place of `python` below.
+</details>
 
 ## Usage
 
-1. Edit `config.yaml`: region box, years, products.
+1. Edit `config.yaml`: region box, years, products, and `paths` (relative paths are
+   resolved from the repository root; set absolute paths to keep data on a scratch or
+   project filesystem).
 2. Run the pipeline:
 
-```powershell
-.\.venv\Scripts\python.exe -m oisst run
+```bash
+python -m oisst run
 ```
 
 For each year this downloads the global file (~450 MB), crops it to the region
 into `data/subset/`, and deletes the global file (`delete_raw_after_subset`).
 Static files (land mask, climatologies) are cropped once.
+
+The full 1982–present run takes hours. On a remote machine, run it so that it survives
+a dropped SSH connection, e.g. inside `tmux`/`screen`, or:
+
+```bash
+nohup python -m oisst run > oisst_run.log 2>&1 &
+tail -f oisst_run.log
+```
+
+On a cluster, run it on a node that has outbound internet access (often the login or
+a data-transfer node, not compute nodes).
 
 Open the per-year files as one dataset:
 
@@ -44,15 +75,15 @@ mask = oisst.open_static("lsmask.oisst")
 
 Quick-look plot:
 
-```powershell
-.\.venv\Scripts\python.exe scripts\quicklook.py data\processed\<file>.nc
+```bash
+python scripts/quicklook.py data/processed/<file>.nc
 ```
 
 ## Exploratory analysis
 
-```powershell
-.\.venv\Scripts\python.exe scripts\eda_missing.py    # missing-value audit
-.\.venv\Scripts\python.exe scripts\eda_overview.py   # climatology, trends, sea ice
+```bash
+python scripts/eda_missing.py    # missing-value audit
+python scripts/eda_overview.py   # climatology, trends, sea ice
 ```
 
 Figures and markdown summaries go to `reports/eda/`. The first run of each script
@@ -62,6 +93,22 @@ runs that only change plots take seconds. Pass `--recompute` after new data arri
 Helpers in `oisst.analysis`: `sea_ice()` (open water set to 0, days with no
 data left as NaN), `ocean_mask()`, `cell_area_km2()`, `area_mean()`,
 `linear_trend()`, and `polar_axes()`/`polar_map()` for north-polar maps.
+
+### Notebook
+
+`notebooks/eda.ipynb` opens chosen years, products and a lat/lon box (set in its
+parameters cell) and shows arrays (north at top), maps and box-mean time series.
+
+The `sst` env includes `ipykernel`. To make it selectable as a kernel in JupyterLab or
+JupyterHub (which usually run from a different env), register it once:
+
+```bash
+conda activate sst
+python -m ipykernel install --user --name sst --display-name "Python (sst)"
+```
+
+Then choose **Python (sst)** as the notebook's kernel. In VS Code (including Remote-SSH),
+pick the `sst` conda env as the kernel instead.
 
 ## Data notes
 
