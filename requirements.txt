@@ -8,5 +8,6 @@ requests
 tqdm
 pyyaml
 matplotlib
+cartopy
 tabulate
 ipykernel

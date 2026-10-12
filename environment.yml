@@ -14,5 +14,6 @@ dependencies:
   - tqdm
   - pyyaml
   - matplotlib
+  - cartopy          # coastlines/borders on the date maps (analysis.geo_axes)
   - tabulate
   - ipykernel
