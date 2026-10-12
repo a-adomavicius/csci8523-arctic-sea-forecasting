@@ -32,7 +32,7 @@ and use `.\.venv\Scripts\python.exe` in place of `python` below.
 
 1. Edit `config.yaml`: region box, years, products, and `paths` (relative paths are
    resolved from the repository root; set absolute paths to keep data on a scratch or
-   project filesystem).
+   project filesystem). Existing data already exists at /projects/standard/csci8523/shared/adoma010/csci8523-arctic-sea-forecasting/data/subset so the paths can be updated to the absolute path without needing to redownload and process the data (step 2 can be skipped).
 2. Run the pipeline:
 
 ```bash
