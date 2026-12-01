@@ -79,6 +79,12 @@ Quick-look plot:
 python scripts/quicklook.py data/processed/<file>.nc
 ```
 
+## Forecast results
+
+Zero-shot and fine-tuned forecasts (Chronos-2, TTM) and baselines for 2021–2025 are shared outside git
+(~10 GB). See [docs/results.md](docs/results.md) for where to get them and how to use them, and
+[docs/implementation_plan.md](docs/implementation_plan.md) for the project status.
+
 ## Exploratory analysis
 
 ```bash
