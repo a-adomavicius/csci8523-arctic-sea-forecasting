@@ -118,6 +118,9 @@ import `oisst.baselines`.
 
 ## 5. Results files (`results/`, not in git; ~12 GB)
 
+Shared copy on Google Drive for teammates; `docs/results.md` describes every variable, the conventions and
+how to score from the files without MSI.
+
 | file | contents |
 |---|---|
 | `chronos2_zeroshot/chronos2_zeroshot_2021-2025_1579loc_261starts.nc` (8.3 GB) | `{sst,sic}_obs`, `_persistence`, `_climatology` (quantiles), `_climatology_mean`, `_chronos2_ctx512/ctx8192/ctx8192_joint` (quantiles), `sst_chronos2_ctx{512,8192}_anomaly`, `sst_anomaly_persistence`, `sst_damped_persistence`; coords lat/lon/weight/regime |
