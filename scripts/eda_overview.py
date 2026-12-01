@@ -121,7 +121,7 @@ def fig_timeseries(st):
     fig, axes = plt.subplots(3, 1, figsize=(11, 9), sharex=True)
     specs = [
         (st.sst_mean, "Arctic-mean SST (ocean north of 60°N)", "°C", A.SERIES[1]),
-        (st.anom_mean, "Arctic-mean SST anomaly (vs. 1991–2020)", "°C", A.SERIES[1]),
+        (st.anom_mean, "Arctic-mean SST anomaly (vs. 1971–2000)", "°C", A.SERIES[1]),
         (st.ice_extent, "Sea-ice extent north of 60°N (cells ≥ 15% ice)", "million km²", A.SERIES[0]),
     ]
     for ax, (series, title, unit, color) in zip(axes, specs):
