@@ -6,7 +6,8 @@ source:
   # Yearly daily products (files named <product>.<year>.nc), each merged into one
   # multi-year file at the end:
   #   sst.day.mean   daily mean SST (degC)
-  #   sst.day.anom   daily SST anomaly vs. 1991-2020 climatology (degC)
+  #   sst.day.anom   daily SST anomaly (degC) = sst.day.mean - 1971-2000 daily climatology
+  #                  (NOT 1991-2020; verified to 0.01 degC). Anomalies > +12 are NaN in 2016 and 2020+.
   #   sst.day.err    estimated SST error standard deviation (degC)
   #   icec.day.mean  daily sea-ice concentration (fraction 0-1)
   products: [sst.day.mean, sst.day.anom, sst.day.err, icec.day.mean]
@@ -18,6 +19,7 @@ source:
   static_files:
     - lsmask.oisst                      # land/sea mask (4 MB)
     - sst.day.mean.ltm.1991-2020        # daily SST climatology
+    - sst.day.mean.ltm.1971-2000        # baseline of sst.day.anom
     - icec.day.mean.ltm.1991-2020       # daily sea-ice climatology
     - sst.mon.ltm.1991-2020             # monthly SST climatology
     - icec.mon.ltm.1991-2020            # monthly sea-ice climatology
@@ -29,7 +31,6 @@ source:
     # - icec.week.mean
     # Older climatology baselines:
     # - sst.day.mean.ltm.1982-2010
-    # - sst.day.mean.ltm.1971-2000
 
 region:
   # Short name, used in output file names.
@@ -61,3 +62,16 @@ download:
   # per-year subsets (~8 GB more for the Arctic); oisst.open_product() reads the
   # per-year files as a single dataset without it. `python -m oisst merge` still works.
   merge_after_run: false
+
+# ERA5 daily weather covariates at the evaluation cells (oisst/era5.py, scripts/download_era5.py,
+# docs/era5_covariates_plan.md). Requests go to the Copernicus CDS one at a time.
+era5:
+  # 2021-2025 test starts: 2020 gives past weather before the first starts; Jan-Feb 2026 covers the
+  # last start's 48-day leads (oracle runs). Extend `start` back for longer covariate history.
+  start: "2020-01-01"
+  end: "2026-02-28"
+  area: [90, -180, 60, 180]             # N, W, S, E
+  pause_seconds: 10                     # between requests
+  locations: data/processed/locations_1579.csv
+  raw: data/era5/raw                    # temporary, one fresh directory per download
+  points: data/era5/points              # kept: <name>.<year>.nc, dims (time, loc)

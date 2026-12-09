@@ -1,0 +1,14 @@
+# One experiment per line (JSON object of overrides for the parameters cell of notebooks/ttm_finetune_arctic.ipynb).
+# Lines starting with # and blank lines are ignored; array task i runs the i-th experiment line (0-based).
+# Core grid, Test A: where to train (all / seasonal ice / open water) x what to forecast (raw / SST anomaly)
+{"EXPERIMENT": "all-raw"}
+{"EXPERIMENT": "seasonal-raw", "TRAIN_REGIMES": ["seasonal ice"]}
+{"EXPERIMENT": "openwater-raw", "TRAIN_REGIMES": ["open water"]}
+{"EXPERIMENT": "all-anomaly", "TARGET": "anomaly", "VARIABLES": ["sst"]}
+{"EXPERIMENT": "seasonal-anomaly", "TRAIN_REGIMES": ["seasonal ice"], "TARGET": "anomaly", "VARIABLES": ["sst"]}
+{"EXPERIMENT": "openwater-anomaly", "TRAIN_REGIMES": ["open water"], "TARGET": "anomaly", "VARIABLES": ["sst"]}
+# All regimes in equal shares (perennial-ice windows are nearly constant and dominate the natural mix)
+{"EXPERIMENT": "allbalanced-raw", "REGIME_SAMPLING": "balanced"}
+# Test B: hold out the Pacific sector (Chukchi/Beaufort/East Siberian) plus a 200 km buffer; compare with all-raw / all-anomaly there
+{"EXPERIMENT": "holdout-pacific-raw", "HOLDOUT_SECTOR": "pacific"}
+{"EXPERIMENT": "holdout-pacific-anomaly", "HOLDOUT_SECTOR": "pacific", "TARGET": "anomaly", "VARIABLES": ["sst"]}
