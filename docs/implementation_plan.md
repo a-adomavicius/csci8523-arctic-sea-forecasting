@@ -185,7 +185,7 @@ vs lead by regime, CRPSS maps, by-year table, error vs days from retreat/advance
 section built from §4 of this file.
 
 **Optional, if time**: atmospheric covariates (ERA5 2 m temperature and winds) for the melt/freeze
-transitions; finer location sampling; ice-edge metrics for SIC (integrated ice-edge error, IIEE).
+transitions (step-by-step plan: `docs/era5_covariates_plan.md`); finer location sampling; ice-edge metrics for SIC (integrated ice-edge error, IIEE).
 
 ## 8. Pitfalls already hit (don't repeat)
 
