@@ -1,6 +1,7 @@
 """Download ERA5 daily covariates at the 1,579 cells (see oisst/era5.py, docs/era5_covariates_plan.md).
 
-Resumable: finished (variable, year) files are skipped. Requests go one at a time, newest year first.
+Resumable: finished (variable, year) files are skipped. Requests go one at a time: one covariate for every
+year before the next (pre-2021 context years first), unless --by year.
 Run on a node with internet access, inside tmux or with nohup, from the repository root:
 
     nohup python scripts/download_era5.py > data/era5/download.log 2>&1 &
@@ -20,6 +21,8 @@ from oisst import era5  # noqa: E402
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--years", type=int, nargs="+", help="years to fetch (default: config era5 start..end)")
 p.add_argument("--names", nargs="+", choices=list(era5.REQUESTS), help="covariates (default: all)")
+p.add_argument("--by", choices=["variable", "year"], default="variable",
+               help="variable: one covariate for all years first (default); year: all covariates of a year first")
 p.add_argument("--list", action="store_true", help="show done/missing files and exit")
 a = p.parse_args()
 
@@ -34,5 +37,5 @@ if a.list:
         print(y, row)
     print("columns:", " ".join(a.names or era5.REQUESTS))
     sys.exit(0)
-failed = era5.download(a.names, a.years)
+failed = era5.download(a.names, a.years, by=a.by)
 sys.exit(1 if failed else 0)
