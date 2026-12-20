@@ -29,16 +29,17 @@ from .config import ROOT, load_config
 DATASET = "derived-era5-single-levels-daily-statistics"
 
 # name -> (CDS variable, daily statistic). `name` is used for file names and as the covariate name.
+# Listed in download priority order (download() fetches one variable for every year before the next).
 REQUESTS = {
     "t2m_mean": ("2m_temperature", "daily_mean"),
-    "t2m_min": ("2m_temperature", "daily_minimum"),
-    "t2m_max": ("2m_temperature", "daily_maximum"),
     "u10_mean": ("10m_u_component_of_wind", "daily_mean"),
     "v10_mean": ("10m_v_component_of_wind", "daily_mean"),
     "sw_net_mean": ("mean_surface_net_short_wave_radiation_flux", "daily_mean"),
     "lw_net_mean": ("mean_surface_net_long_wave_radiation_flux", "daily_mean"),
     "shf_mean": ("mean_surface_sensible_heat_flux", "daily_mean"),
     "lhf_mean": ("mean_surface_latent_heat_flux", "daily_mean"),
+    "t2m_min": ("2m_temperature", "daily_minimum"),
+    "t2m_max": ("2m_temperature", "daily_maximum"),
 }
 FLUX_TERMS = ["sw_net_mean", "lw_net_mean", "shf_mean", "lhf_mean"]
 # Derived covariates built by load_era5 from the downloaded ones.
@@ -59,6 +60,7 @@ def era5_config(config=None):
     e.setdefault("start", "2020-01-01")
     e.setdefault("end", "2026-02-28")
     e.setdefault("pause_seconds", 10)
+    e.setdefault("first_test_year", 2021)
     for key, default in [("raw", "data/era5/raw"), ("points", "data/era5/points")]:
         p = Path(e.get(key, default))
         e[key] = p if p.is_absolute() else ROOT / p
@@ -177,8 +179,43 @@ def fetch_points(client, name, year, cfg, locs):
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def download(names=None, years=None, retries=2, config=None):
-    """Fetch every missing (name, year) points file, newest year first, ONE REQUEST AT A TIME.
+def wait_until_idle(poll_seconds=60):
+    """Block while any of this account's CDS requests is queued or running.
+
+    Called before the first request, so a restarted downloader never overlaps a request left in flight by a
+    previous run (ECMWF disables accounts that run requests in parallel). Once that request finishes, the
+    identical resubmission is served from the CDS cache.
+    """
+    import os
+    from ecmwf.datastores import Client
+    rc = dict(line.split(":", 1) for line in open(os.path.expanduser("~/.cdsapirc")) if ":" in line)
+    client = Client(url=rc["url"].strip(), key=rc["key"].strip())
+    while True:
+        jobs = client.get_jobs(limit=20).json.get("jobs", [])
+        busy = [j["jobID"] for j in jobs if j.get("status") in ("accepted", "running")]
+        if not busy:
+            return
+        log.info("waiting for %d CDS request(s) still in flight: %s", len(busy), ", ".join(b[:8] for b in busy))
+        time.sleep(poll_seconds)
+
+
+def year_order(cfg):
+    """Default download order of years: the context years before the test period, newest first; then the test
+    years, newest first; a partial final year (only needed for the oracle run's last leads) goes last."""
+    first, last = pd.Timestamp(cfg["start"]).year, pd.Timestamp(cfg["end"]).year
+    t0 = int(cfg["first_test_year"])
+    context = [y for y in range(last, first - 1, -1) if y < t0]
+    test = [y for y in range(last, first - 1, -1) if y >= t0 and len(year_months(y, cfg["start"], cfg["end"])) == 12]
+    partial = [y for y in range(last, first - 1, -1) if y >= t0 and y not in test]
+    return context + test + partial
+
+
+def download(names=None, years=None, by="variable", retries=2, config=None):
+    """Fetch every missing (name, year) points file, ONE REQUEST AT A TIME.
+
+    Order: by="variable" fetches one covariate for every year before the next (so each covariate becomes
+    usable as early as possible), in REQUESTS order; by="year" fetches all covariates of a year first. Years
+    follow `years` as given, else year_order(cfg) (pre-test context years first).
 
     Stops at once if the account is disabled (403); otherwise retries a failed request after a pause and
     moves on. Returns the list of (name, year) that still failed.
@@ -187,13 +224,12 @@ def download(names=None, years=None, retries=2, config=None):
     cfg = era5_config(config)
     locs = load_locations(config)
     names = list(names or REQUESTS)
-    first, last = pd.Timestamp(cfg["start"]).year, pd.Timestamp(cfg["end"]).year
-    years = sorted(years or range(first, last + 1), reverse=True)
-    # Newest year first, except a partial final year (only needed for the oracle run's last leads) goes last.
-    if len(years) > 1 and len(year_months(years[0], cfg["start"], cfg["end"])) < 12:
-        years = years[1:] + years[:1]
-    todo = [(n, y) for y in years for n in names if not points_path(n, y, config).exists()]
+    years = list(years) if years else year_order(cfg)
+    pairs = [(n, y) for n in names for y in years] if by == "variable" else [(n, y) for y in years for n in names]
+    todo = [(n, y) for n, y in pairs if not points_path(n, y, config).exists()]
     log.info("%d requests to do (%d already done)", len(todo), len(years) * len(names) - len(todo))
+    if todo:
+        wait_until_idle()
     client = cdsapi.Client(quiet=True, progress=False)
     failed = []
     for k, (name, year) in enumerate(todo, 1):
